@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Chromecast Stream Player</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ccc;
+            margin-bottom: 20px;
+        }
+        h1 {
+            margin: 0;
+        }
+        google-cast-launcher {
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            --disconnected-color: #555;
+            --connected-color: #007bff;
+        }
+        #channelList {
+            list-style: none;
+            padding: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .channel-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fff;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .channel-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .channel-logo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+        .channel-name {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Kanalliste</h1>
+        <google-cast-launcher></google-cast-launcher>
+    </div>
+
+    <ul id="channelList"></ul>
+
+    <script>
+        // ######################################################################
+        // ### KANALLISTE - Bearbeiten Sie die Streams direkt in dieser Liste ###
+        // ######################################################################
+        const channels = [
+          {
+            "nr": 1,
+            "name": "1 канал",
+            "logo": "https://iptvx.one/picons/pervy.png",
+            "url": "https://edge1.1internet.tv/dash-live2/streams/1tv-dvr/1tvdash.mpd",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 2,
+            "name": "Россия 1",
+            "logo": "https://iptvx.one/picons/rossia1.png",
+            "url": "https://vgtrkregion-reg.cdnvideo.ru/vgtrk/0/russia1-hd/1080p.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 3,
+            "name": "TV BRICS",
+            "logo": "https://iptvx.one/picons/tv-brics.png",
+            "url": "https://rusbrics.mediacdn.ru/cdn/brics/russian/playlist_hdhigh.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 4,
+            "name": "Мир",
+            "logo": "https://iptvx.one/picons/mir.png",
+            "url": "http://hls.mirtv.cdnvideo.ru/mirtv-parampublish/mirtv_2500/playlist.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 5,
+            "name": "Звезда",
+            "logo": "https://iptvx.one/picons/zvezda.png",
+            "url": "https://tvchannelstream1.tvzvezda.ru/cdn/tvzvezda/playlist_hdhigh.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 6,
+            "name": "TV Pro",
+            "logo": "https://placehold.co/100x100/cccccc/000000?text=TV",
+            "url": "http://rtmp.tvpro-online.ru/hls/ch1.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 7,
+            "name": "НТМ",
+            "logo": "https://placehold.co/100x100/cccccc/000000?text=НТМ",
+            "url": "https://live-ntm13.cdnvideo.ru/ntm13/smil:ntm13.smil/tracks-v1a1/mono.ts.m3u8?hls_proxy_host=06356f05f0a86f5bff53697210849f42",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 8,
+            "name": "НТВ +1",
+            "logo": "https://iptvx.one/picons/ntv.png",
+            "url": "https://cdn.ntv.ru/ntv1/tracks-v1a1/playlist.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 9,
+            "name": "НТВ +2",
+            "logo": "https://iptvx.one/picons/ntv.png",
+            "url": "https://cdn.ntv.ru/ntv2/tracks-v1a1/playlist.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 10,
+            "name": "НТВ +4",
+            "logo": "https://iptvx.one/picons/ntv.png",
+            "url": "https://cdn.ntv.ru/ntv4/tracks-v1a1/playlist.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 11,
+            "name": "ОНТ (BLR)",
+            "logo": "https://iptvx.one/picons/ont-by.png",
+            "url": "https://edge53.dc.beltelecom.by/ont/_definst_/ont/chunklist_w741300442.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 12,
+            "name": "CTV.BY (BLR)",
+            "logo": "https://iptvx.one/picons/stv-by.png",
+            "url": "https://ctv.dc.beltelecom.by/ctv/ctv.stream/playlist.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 13,
+            "name": "Беларусь 1 (BLR)",
+            "logo": "https://iptvx.one/picons/belarus1hd.png",
+            "url": "https://edge55.dc.beltelecom.by/ngtrk/_definst_/smil:belarus1.smil/chunklist_w_b1460000_sleng.m3u8",
+            "kategorie": "Общественные"
+          },
+          {
+            "nr": 14,
+            "name": "Россия 24",
+            "logo": "https://iptvx.one/picons/rossia-24.png",
+            "url": "https://vgtrkregion-reg.cdnvideo.ru/vgtrk/0/russia24-sd/2081200_576p.m3u8",
+            "kategorie": "Информационные"
+          },
+          {
+            "nr": 15,
+            "name": "360°",
+            "logo": "https://iptvx.one/picons/360-podmoskovie.png",
+            "url": "https://live-vgtrksmotrim.cdnvideo.ru/vgtrksmotrim/smotrim-live-04-srt.smil/tracks-v5a1/mono.ts.m3u8?hls_proxy_host=5a1d3b5f5754e92f17cc47f3adee28f3",
+            "kategorie": "Информационные"
+          },
+          {
+            "nr": 16,
+            "name": "РБК",
+            "logo": "https://iptvx.one/picons/rbk.png",
+            "url": "http://online.video.rbc.ru/online/rbctvhd_1080p/index.m3u8",
+            "kategorie": "Информационные"
+          },
+          {
+            "nr": 17,
+            "name": "ВМЕСТЕ:РФ",
+            "logo": "https://iptvx.one/picons/vmeste-rf.png",
+            "url": "https://qcpdqumitwf.a.trbcdn.net/livemastersrt/pr4mw_lvie-vmesterf-srt.smil/playlist.m3u8",
+            "kategorie": "Информационные"
+          },
+          {
+            "nr": 18,
+            "name": "Мир 24",
+            "logo": "https://iptvx.one/picons/mir24.png",
+            "url": "http://hls.mirtv.cdnvideo.ru/mirtv-parampublish/mir24_2500/playlist.m3u8",
+            "kategorie": "Информационные"
+          },
+          {
+            "nr": 19,
+            "name": "ОСН",
+            "logo": "https://placehold.co/100x100/cccccc/000000?text=ОСН",
+            "url": "https://osnmedia.servicecdn.ru/streams/17603_88089/1080n/index.m3u8",
+            "kategorie": "Информационные"
+          },
+          {
+            "nr": 20,
+            "name": "Первый информационный (BLR)",
+            "logo": "https://iptvx.one/picons/pervy-info-by.png",
+            "url": "https://edge50.dc.beltelecom.by/ngtrk/_definst_/smil:informacionnyy.smil/chunklist_w868240704_b5160000_sleng.m3u8",
+            "kategorie": "Информационные"
+          },
+          {
+            "nr": 21,
+            "name": "Беларусь 24 (BLR)",
+            "logo": "https://iptvx.one/picons/belarus24.png",
+            "url": "https://edge50.dc.beltelecom.by/ngtrk/_definst_/smil:belarus24.smil/chunklist_w1008231497_b5160000_sleng.m3u8",
+            "kategorie": "Информационные"
+          },
+          {
+            "nr": 22,
+            "name": "Твоё ТВ",
+            "logo": "https://iptvx.one/picons/tvoyo-tv-hd.png",
+            "url": "http://tvoetv.space:8080/tvoetv/index.m3u8",
+            "kategorie": "Развлекательные"
+          },
+          {
+            "nr": 23,
+            "name": "Твоё ТВ Юмор",
+            "logo": "https://iptvx.one/picons/tvoetv-humor.png",
+            "url": "http://tvoetv.space:8080/tvoetv_humor/index.m3u8",
+            "kategorie": "Развлекательные"
+          },
+          {
+            "nr": 24,
+            "name": "ТНТ +2",
+            "logo": "https://iptvx.one/picons/tnt.png",
+            "url": "https://streaming.televizor-24-tochka.ru/live/38.m3u8",
+            "kategorie": "Развлекательные"
+          },
+          {
+            "nr": 25,
+            "name": "Пятница! Int.",
+            "logo": "https://i.imgur.com/N2z3EZC.png",
+            "url": "https://cdn4.skygo.mn/live/disk1/Friday/HLSv3-FTA/Friday-avc1_2000000=13-mp4a_294400_rus=6.m3u8",
+            "kategorie": "Развлекательные"
+          },
+          {
+            "nr": 26,
+            "name": "Китай ТВ",
+            "logo": "https://iptvx.one/picons/rus-hualiang-tv.png",
+            "url": "https://cdn.nexttvnet.ru/hlsl/provide/61394/ChinaTV2/china-tv_1920x1080/index.m3u8",
+            "kategorie": "Развлекательные"
+          },
+          {
+            "nr": 27,
+            "name": "Беларусь 2 (BLR)",
+            "logo": "https://iptvx.one/picons/belarus2hd.png",
+            "url": "https://edge50.dc.beltelecom.by/ngtrk/smil:belarus2.smil/chunklist_b5160000_sleng.m3u8",
+            "kategorie": "Развлекательные"
+          },
+          {
+            "nr": 28,
+            "name": "Солнце",
+            "logo": "https://iptvx.one/picons/solnce.png",
+            "url": "https://tv.mediacdn.ru/live/solntse/playlist_3000k.m3u8",
+            "kategorie": "Детские"
+          },
+          {
+            "nr": 29,
+            "name": "Ani",
+            "logo": "https://iptvx.one/picons/ani.png",
+            "url": "https://stv.mediacdn.ru/live/cdn/ani/tracks-v1a1/mono.ts.m3u8",
+            "kategorie": "Детские"
+          },
+          {
+            "nr": 30,
+            "name": "Мульт",
+            "logo": "https://iptvx.one/picons/mult.png",
+            "url": "https://stv.mediacdn.ru/live/cdn/mult/tracks-v1a1/mono.ts.m3u8",
+            "kategorie": "Детские"
+          },
+          {
+            "nr": 31,
+            "name": "RU TV",
+            "logo": "https://iptvx.one/picons/ru-tv.png",
+            "url": "https://hls-03-video.webcaramba.com/rutv/live_1080/index.m3u8",
+            "kategorie": "Музыкальные"
+          },
+          {
+            "nr": 32,
+            "name": "ТНТ Music",
+            "logo": "https://iptvx.one/picons/tnt-music.png",
+            "url": "https://tntmsmotr.mediacdn.ru/cdn/smotr/playlist_hdhigh.m3u8",
+            "kategorie": "Музыкальные"
+          },
+          {
+            "nr": 33,
+            "name": "Trace Urban",
+            "logo": "https://iptvx.one/picons/bridge-tv-rock.png",
+            "url": "https://lightning-traceurban-samsungau.amagi.tv/playlist1080p.m3u8",
+            "kategorie": "Музыкальные"
+          },
+          {
+            "nr": 34,
+            "name": "ННТВ",
+            "logo": "https://placehold.co/100x100/cccccc/000000?text=ННТВ",
+            "url": "https://live-nntv2.cdnvideo.ru/nntv2/cfd99gu0ai_nntv_tv/playlist.m3u8",
+            "kategorie": "Кино"
+          },
+          {
+            "nr": 35,
+            "name": "НТВ Хит",
+            "logo": "https://iptvx.one/picons/ntv-xit.png",
+            "url": "https://cdn2.ntv.ru/th_hit/tracks-v1a1/mono.m3u8",
+            "kategorie": "Кино"
+          },
+          {
+            "nr": 36,
+            "name": "Приключения",
+            "logo": "https://iptvx.one/picons/prikluchenia-hd.png",
+            "url": "http://tvip.btk.teleos.ru:8081/chid142/tracks-v1a1/mono.m3u8",
+            "kategorie": "Хобби и увлечения"
+          },
+          {
+            "nr": 37,
+            "name": "12 КАНАЛ (ОМСК)",
+            "logo": "https://iptvx.one/picons/12-omsk.png",
+            "url": "https://12channel.bonus-tv.ru/cdn/12channel/playlist_hdhigh.m3u8",
+            "kategorie": "Региональные"
+          },
+          {
+            "nr": 38,
+            "name": "Вектор 24",
+            "logo": "https://iptvx.one/picons/vektor-24.png",
+            "url": "https://136723.edgevideo.ru/streams/136723_657205/720n/index.m3u8",
+            "kategorie": "Региональные"
+          },
+          {
+            "nr": 39,
+            "name": "Миллет",
+            "logo": "https://placehold.co/100x100/cccccc/000000?text=Миллет",
+            "url": "https://live.trkmillet.ru/millet/index.m3u8",
+            "kategorie": "Региональные"
+          },
+          {
+            "nr": 40,
+            "name": "auto motor und sport",
+            "logo": "https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/DEAK0500452A_20250107T024026SQUARE.png",
+            "url": "https://jmp2.uk/sam-DEAK0500452A.m3u8",
+            "kategorie": "Samsung TV Plus"
+          },
+          {
+            "nr": 41,
+            "name": "Moconomy",
+            "logo": "https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/DEBA1500009ZY_20250107T023932SQUARE.png",
+            "url": "https://jmp2.uk/sam-DEBA1500009ZY.m3u8",
+            "kategorie": "Samsung TV Plus"
+          },
+          {
+            "nr": 42,
+            "name": "Euronews",
+            "logo": "https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/DE2600003TR_20250415T021654SQUARE.png",
+            "url": "https://jmp2.uk/sam-DE2600003TR.m3u8",
+            "kategorie": "Samsung TV Plus"
+          },
+          {
+            "nr": 43,
+            "name": "Deluxe Deutschpop",
+            "logo": "https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/DEBA150003050_20250107T024034SQUARE.png",
+            "url": "https://jmp2.uk/sam-DEBA150003050.m3u8",
+            "kategorie": "Samsung TV Plus"
+          },
+          {
+            "nr": 44,
+            "name": "XITE",
+            "logo": "https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/DEBA2200007V6_20250624T021151SQUARE.png",
+            "url": "https://xite-samsung-de-tsv2-g31rd.amagi.tv/ts-eu-w1-n2/playlist/xiteaaaaa-xite-samsung-de/cb543b1765736c8a84cb3c6fcef043a8f9591fde1d6988693eb5518975d1073edce2a59caa08ff16388f1ede7f0a66413a3e951fda77118fd87eb141453c5728cfffe729a2c05616b7db083429b56a062a866a68ac39437ed0e21f48a238b6720a5aa82a66443d80b846ac755adb80148b61299bce8c37683f03409a5e5afba358b1ebe05440de6aa4b61c55907a4cb39f43c8821ca6d2d55c965e8274f4149d90f18d85178a829b4f936be3301a16236d89bf7792c458c4b6f00322bd4118793074cb868ea43e56ef46474fb6fcc4af75fe61ade344d13a44d167994b977e8e62ae7bcf8b28bb9d88f6665c63dcae3c6023b3aba484ef475ed70de096c8ef5459add9244c5a9313b24f2a3c83b3df17bbd00184bf2d82c6047753dba566a4ae86b1c69eaa57c665a0a9f59c2e0c4f73143d8252af9b64d55bb312c4d532116c726082b774eda8c46cdc0325f2e8ea10c17ac9baf1e1fb2b79ad471e48e561d742771da656494995e17d075e16ef031f973a2dfe2241e8bb2c774d87caf6e41430b2ccc84cf661e8b004908b6a40afe83870d1d01b25376e7cd4eb684007da1f57f0c7cfec750c12ebbdaa94a50469506941004fe38896358eec3a410e3ee12a273241405ddf46f623b2255c1221d91b9c8e0c66890f2f172bc6555277638cc1bd8d86999f0ae53f9bf8f4372b344e70fd1d31663f83f8dd02bd0f42702c09db4f7c15e94e1a63fa85c5e0ae856ce59570e56d31432d96a65709227a474e26d7d064de55e7d33abc98c15385afae1a578a31a64e41cd88923cb6bdcf970f3c91ac560b6ed88674923d7e9165a141e2e579d6b45a110f7c1118b0e97acb1fe88fd49751d946cb680c71ed74bee69390de7459ea940a7e733e5c197b5d613f4edffed0770b6fe3ac2d850cb3b3b5c8ddb4959c21e60eb8dfe4c54c23757e2c7c6fa4c49d/158/1280x720_3329040/index.m3u8",
+            "kategorie": "Samsung TV Plus"
+          },
+          {
+            "nr": 45,
+            "name": "Komödien - Rakuten TV",
+            "logo": "https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/DE2600006H2_20250107T024850SQUARE.png",
+            "url": "https://jmp2.uk/sam-DE2600006H2.m3u8",
+            "kategorie": "Samsung TV Plus"
+          },
+          {
+            "nr": 46,
+            "name": "Pluto TV Movies",
+            "logo": "https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/DEAK3504517A_20250107T023955SQUARE.png",
+            "url": "https://jmp2.uk/sam-DEAK3504517A.m3u8",
+            "kategorie": "Samsung TV Plus"
+          }
+        ];
+        // ######################################################################
+        // ### Ende der Kanalliste                                            ###
+        // ######################################################################
+
+
+        /**
+         * Wird aufgerufen, wenn die Cast-API verfügbar ist.
+         */
+        window['__onGCastApiAvailable'] = function(isAvailable) {
+            if (isAvailable) {
+                initializeCastApi();
+            }
+        };
+
+        function initializeCastApi() {
+            cast.framework.CastContext.getInstance().setOptions({
+                receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+                autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
+            });
+        }
+
+        /**
+         * Rendert die Kanalliste auf der Webseite.
+         */
+        function renderChannels() {
+            const channelListElement = document.getElementById('channelList');
+            if (!channelListElement) return;
+
+            // Fallback-Logo, falls kein Logo in der Liste vorhanden ist
+            const fallbackLogo = 'https://placehold.co/100x100/cccccc/000000?text=TV';
+
+            channels.forEach(channel => {
+                const listItem = document.createElement('li');
+                listItem.className = 'channel-item';
+                listItem.onclick = () => playStream(channel.url, channel.name, channel.logo);
+
+                const logo = document.createElement('img');
+                logo.src = channel.logo || fallbackLogo;
+                logo.alt = channel.name + " Logo";
+                logo.className = 'channel-logo';
+                // Wenn ein Logo nicht geladen werden kann, wird das Fallback-Logo angezeigt
+                logo.onerror = function() { this.src = fallbackLogo; };
+
+                const name = document.createElement('span');
+                name.textContent = channel.name;
+                name.className = 'channel-name';
+                
+                listItem.appendChild(logo);
+                listItem.appendChild(name);
+                channelListElement.appendChild(listItem);
+            });
+        }
+
+        /**
+         * Startet die Wiedergabe eines Streams auf dem Chromecast.
+         * @param {string} streamUrl Die URL des Streams.
+         * @param {string} streamTitle Der Titel des Streams.
+         * @param {string} streamLogo Die URL zum Logo des Streams.
+         */
+        function playStream(streamUrl, streamTitle, streamLogo) {
+            const castSession = cast.framework.CastContext.getInstance().getCurrentSession();
+            if (!castSession) {
+                alert("Bitte verbinden Sie sich zuerst mit einem Chromecast-Gerät.");
+                return;
+            }
+
+            let contentType = '';
+            if (streamUrl.includes('.m3u8')) {
+                contentType = 'application/x-mpegURL';
+            } else if (streamUrl.includes('.mpd')) {
+                contentType = 'application/dash+xml';
+            } else {
+                console.warn('Möglicherweise nicht unterstütztes Format für:', streamUrl);
+                // Versuch, trotzdem abzuspielen. Chromecast ist oft flexibel.
+                contentType = 'video/mp4'; 
+            }
+
+            const mediaInfo = new chrome.cast.media.MediaInfo(streamUrl, contentType);
+            mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
+            mediaInfo.metadata.title = streamTitle;
+            if (streamLogo) {
+               mediaInfo.metadata.images = [{'url': streamLogo}];
+            }
+            mediaInfo.streamType = chrome.cast.media.StreamType.LIVE;
+
+            const request = new chrome.cast.media.LoadRequest(mediaInfo);
+
+            castSession.loadMedia(request).then(
+                () => { console.log('Lade Stream: ' + streamTitle); },
+                (errorCode) => { 
+                    console.error('Fehler beim Laden des Mediums: ' + errorCode); 
+                    alert('Stream konnte nicht geladen werden. Möglicherweise ist er offline oder wird nicht unterstützt.');
+                }
+            );
+        }
+
+        // Initialisierung, wenn das Dokument geladen ist
+        document.addEventListener('DOMContentLoaded', renderChannels);
+    </script>
+    <script type="text/javascript" src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+
+</body>
+</html>
